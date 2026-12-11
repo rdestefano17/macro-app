@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fuel">
+<title>Fuel</title>
+<style>
+:root{--bg:#F4F5F7;--card:#fff;--tx:#0B0F19;--mu:#6B7280;--ln:#E5E7EB;--sh:0 2px 12px rgba(11,15,25,.07);--acc:#0B0F19;--onacc:#fff;--p:#F43F5E;--c:#F59E0B;--f:#3B82F6}
+body.dk{--bg:#05070C;--card:#0B0F19;--tx:#F9FAFB;--mu:#9CA3AF;--ln:#1F2937;--sh:0 2px 12px rgba(0,0,0,.5);--acc:#fff;--onacc:#0B0F19}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;padding:12px 16px}
+section{display:none}section.on{display:block}
+h1{font-size:28px;margin:8px 0 12px;letter-spacing:-.5px}h2{font-size:17px;margin:20px 0 8px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.g{display:grid;gap:10px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.mu{color:var(--mu);font-size:13px}.big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--tx)}
+input,textarea,select{width:100%;min-height:44px;border:1px solid var(--ln);background:var(--bg);border-radius:14px;padding:10px 12px}
+textarea{resize:none;min-height:80px}
+button{min-height:44px;min-width:44px;border:0;border-radius:14px;padding:0 16px;background:var(--bg);font-weight:600;cursor:pointer}
+button.pri{background:var(--acc);color:var(--onacc)}button.ic{padding:0;background:none;font-size:18px}
+button:disabled{opacity:.5}
+#dates{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+#dates::-webkit-scrollbar{display:none}
+.pill{flex:0 0 52px;min-height:64px;border-radius:18px;background:var(--card);box-shadow:var(--sh);padding:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mu)}
+.pill b{font-size:18px;color:var(--tx)}.pill.on{background:var(--acc);color:var(--onacc)}.pill.on b{color:var(--onacc)}.pill i{width:5px;height:5px;border-radius:50%;background:var(--p)}
+.ring{position:relative;display:grid;place-items:center;flex:none}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{transition:stroke-dasharray .6s}
+.mc{text-align:center;padding:12px 6px}.mc .ring{margin:6px auto 0}.mc b{font-size:20px;display:block}
+.meal{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--ln)}.meal:last-child{border:0}.meal .t{flex:1;min-width:0}.meal .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fab{position:fixed;right:20px;bottom:calc(76px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:30px;background:var(--acc);color:var(--onacc);font-size:32px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:20;padding:0;display:none}
+body.t0 #fab{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:30}
+nav button{flex:1;background:none;border-radius:0;min-height:56px;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button span{font-size:22px}nav button.on{color:var(--tx)}
+#sheet{position:fixed;inset:0;z-index:50;display:none}#sheet.on{display:block}
+#sheet .bk{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.tabs button{padding:0 4px;font-size:13px}.tabs button.on{background:var(--acc);color:var(--onacc)}
+.chip{display:inline-flex;align-items:center;margin:0 6px 6px 0;background:var(--bg);border-radius:14px}
+.chip button{background:none;padding:0 12px}.chip button+button{padding:0 10px;color:var(--mu)}
+.ins h3{margin:0 0 6px;font-size:16px}.ins p{margin:0;white-space:pre-wrap}
+.bub{padding:10px 12px;border-radius:16px;margin:6px 0;white-space:pre-wrap}.bub.u{background:var(--acc);color:var(--onacc);margin-left:36px}.bub.a{background:var(--bg);margin-right:36px}
+.lab{display:block;margin:10px 0 4px;color:var(--mu);font-size:13px}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--acc);color:var(--onacc);padding:10px 16px;border-radius:14px;z-index:99;display:none;max-width:90%}
+.tr{display:grid;grid-template-columns:52px 1fr 1fr 1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}.tr:last-child{border:0}
+</style></head>
+<body class="t0">
+<main>
+<section id="s0" class="on">
+  <div id="dates"></div>
+  <div class="card row sp" id="hero"></div>
+  <div class="g g3" id="macros"></div>
+  <div class="g g2" style="margin-top:12px">
+    <div class="card"><div class="mu">Water</div><div class="row sp"><b id="wv" style="font-size:22px"></b></div><div class="row" style="margin-top:8px"><button onclick="water(8)" style="flex:1">+8 oz</button><button onclick="water(16)" style="flex:1">+16 oz</button></div></div>
+    <div class="card"><div class="mu">Morning weight</div><div class="row" style="margin-top:6px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="lb" style="min-width:0"><button class="pri" onclick="weight()">Log</button></div></div>
+  </div>
+  <h2>Meals</h2><div class="card" id="meals"></div>
+</section>
+<section id="s1">
+  <h1>WHOOP</h1>
+  <div class="card"><div class="row sp"><div><b id="wstat"></b><div class="mu" id="wsync"></div></div><div class="row"><button id="bconn" onclick="connect()">Connect</button><button class="pri" id="bsync" onclick="sync(true)">Sync now</button></div></div></div>
+  <div id="wbody"></div>
+</section>
+<section id="s2">
+  <h1>AI Coach</h1>
+  <div class="card"><div class="mu" style="margin-bottom:10px">Compares your last 14 days of food, water, recovery, sleep and strain.</div><button class="pri" id="bcoach" onclick="coach()" style="width:100%">Analyze my data</button></div>
+  <div id="ins"></div>
+  <h2>Ask my data</h2>
+  <div class="card"><div id="chat"></div><div class="row" style="margin-top:8px"><input id="q" placeholder="Why was my HRV low Tuesday?"><button class="pri" onclick="ask()">Send</button></div></div>
+</section>
+<section id="s3">
+  <h1>Settings</h1>
+  <div class="card">
+    <label class="lab">Groq API key</label><input id="gk" type="password" autocomplete="off">
+    <label class="lab">WHOOP Client ID</label><input id="wid" autocomplete="off">
+    <div class="mu" style="margin-top:6px">Redirect URL to register in WHOOP: <b id="ru"></b></div>
+    <button class="pri" onclick="saveSet()" style="width:100%;margin-top:12px">Save</button>
+  </div>
+  <h2>Daily targets</h2>
+  <div class="card"><div class="g g2">
+    <div><label class="lab">Calories</label><input id="gc" type="number" inputmode="numeric"></div><div><label class="lab">Protein (g)</label><input id="gp" type="number" inputmode="numeric"></div>
+    <div><label class="lab">Carbs (g)</label><input id="gcb" type="number" inputmode="numeric"></div><div><label class="lab">Fat (g)</label><input id="gf" type="number" inputmode="numeric"></div>
+  </div><button class="pri" onclick="saveGoals()" style="width:100%;margin-top:12px">Save targets</button></div>
+  <h2>Saved presets</h2><div class="card" id="plist"></div>
+  <div class="card row sp"><span>Dark mode</span><button onclick="theme()">Toggle</button></div>
+  <button onclick="csv()" style="width:100%">Export CSV</button>
+  <button onclick="disc()" style="width:100%;margin-top:10px;color:var(--p)">Disconnect WHOOP</button>
+</section>
+</main>
+<button id="fab" onclick="openSheet()">+</button>
+<nav id="nav"></nav>
+<div id="sheet"><div class="bk" onclick="closeSheet()"></div><div class="pn">
+  <div class="tabs" id="mt"></div>
+  <div id="m0"><textarea id="desc" placeholder="e.g. 2 scrambled eggs, 1 slice sourdough with butter, black coffee"></textarea><button class="pri" onclick="aiMeal()" style="width:100%;margin-top:8px">Analyze meal</button></div>
+  <div id="m1" hidden><input type="file" id="img" accept="image/*"><label class="lab">Servings eaten</label><input id="sv1" type="number" inputmode="decimal" value="1" step="0.25"><button class="pri" onclick="scan()" style="width:100%;margin-top:8px">Read label</button></div>
+  <div id="m2" hidden><input id="bc" inputmode="numeric" placeholder="Barcode number"><label class="lab">Servings eaten</label><input id="sv2" type="number" inputmode="decimal" value="1" step="0.25"><button class="pri" onclick="barcode()" style="width:100%;margin-top:8px">Look up</button></div>
+  <div id="m3" hidden><div class="mu" style="margin-bottom:6px">Tap a preset to add it to the selected day</div><div id="pre"></div></div>
+  <div id="st" class="mu" style="margin:8px 0"></div>
+  <label class="lab">Name</label><input id="fn">
+  <div class="g g2"><div><label class="lab">Calories</label><input id="fc" type="number" inputmode="numeric"></div><div><label class="lab">Protein (g)</label><input id="fp" type="number" inputmode="decimal"></div><div><label class="lab">Carbs (g)</label><input id="fcb" type="number" inputmode="decimal"></div><div><label class="lab">Fat (g)</label><input id="ff" type="number" inputmode="decimal"></div></div>
+  <button class="pri" onclick="saveMeal()" style="width:100%;margin-top:14px">Save meal</button>
+</div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const L=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const dk=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString();
+const COL={p:'#F43F5E',c:'#F59E0B',f:'#3B82F6'};
+let sel=dk(new Date()),edit=null,mode=0,chatHist=[];
+const goals=()=>({cal:2200,p:150,c:220,f:70,...L('macro_goals',{})});
+const meals=d=>L('macros_'+d,[]);
+const tot=d=>meals(d).reduce((a,m)=>({cal:a.cal+(+m.cal||0),p:a.p+(+m.p||0),c:a.c+(+m.c||0),f:a.f+(+m.f||0)}),{cal:0,p:0,c:0,f:0});
+const key=()=>localStorage.getItem('groq_api_key')||'';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function ring(pct,color,size,sw,inner){const r=(size-sw)/2,c=2*Math.PI*r,v=Math.max(0,Math.min(1,pct));
+return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--ln)" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${v*c} ${c}"/></svg>${inner||''}</div>`}
+
+/* ---------- navigation ---------- */
+const TABS=[['🍎','Today'],['💚','WHOOP'],['✨','AI Coach'],['⚙️','Settings']];
+$('#nav').innerHTML=TABS.map((t,i)=>`<button onclick="tab(${i})"><span>${t[0]}</span>${t[1]}</button>`).join('');
+function tab(i){$$('section').forEach((s,j)=>s.classList.toggle('on',i===j));$$('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));document.body.className=(document.body.classList.contains('dk')?'dk ':'')+'t'+i;scrollTo(0,0);if(i===3)renderSettings()}
+function theme(){document.body.classList.toggle('dk');S('theme',document.body.classList.contains('dk')?'dark':'light')}
+
+/* ---------- today ---------- */
+function renderDates(){const now=new Date(),w=['S','M','T','W','T','F','S'];let h='';
+for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);const k=dk(d);
+h+=`<div class="pill ${k===sel?'on':''}" data-k="${k}" onclick="sel='${k}';renderToday()">${w[d.getDay()]}<b>${d.getDate()}</b>${meals(k).length?'<i></i>':'<i style="opacity:0"></i>'}</div>`}
+$('#dates').innerHTML=h;const a=$('.pill.on');if(a)a.scrollIntoView({inline:'center',block:'nearest'})}
+function renderToday(){renderDates();const g=goals(),t=tot(sel),rem=g.cal-t.cal;
+$('#hero').innerHTML=`<div><div class="big">${fmt(Math.abs(rem))}</div><div class="mu" style="margin-top:6px;font-size:15px">Calories ${rem<0?'over':'left'}</div><div class="mu" style="margin-top:4px">${fmt(t.cal)} eaten · goal ${fmt(g.cal)}</div></div>`+ring(t.cal/g.cal,rem<0?'#EF4444':'var(--acc)',120,12,`<span style="font-size:30px">🔥</span>`);
+$('#macros').innerHTML=[['p','Protein'],['c','Carbs'],['f','Fat']].map(([k,n])=>{const r=g[k]-t[k];
+return `<div class="card mc"><div class="mu">${n}</div><b>${fmt(Math.abs(r))}g</b><div class="mu" style="font-size:12px">${r<0?'over':'left'}</div>${ring(t[k]/g[k],COL[k],54,6,`<span style="font-size:11px;color:var(--mu)">${Math.round(t[k])}</span>`)}</div>`}).join('');
+$('#wv').textContent=(L('water_'+sel,0))+' oz';$('#wt').value=L('weight_'+sel,'');
+const ms=meals(sel);$('#meals').innerHTML=ms.length?ms.map((m,i)=>`<div class="meal"><div class="t"><b>${esc(m.name)}</b><span class="mu">${fmt(m.cal)} kcal · P${Math.round(m.p)} C${Math.round(m.c)} F${Math.round(m.f)}</span></div><button class="ic" onclick="star(${i})">★</button><button class="ic" onclick="editMeal(${i})">✎</button><button class="ic" onclick="delMeal(${i})">🗑</button></div>`).join(''):'<div class="mu">No meals yet. Tap + to log one.</div>'}
+function water(n){S('water_'+sel,L('water_'+sel,0)+n);renderToday()}
+function weight(){const v=parseFloat($('#wt').value);if(!v)return;S('weight_'+sel,v);toast('Weight saved')}
+function star(i){const m=meals(sel)[i],p=L('macro_presets',[]);if(p.some(x=>x.name===m.name))return toast('Already saved');p.push({name:m.name,cal:m.cal,p:m.p,c:m.c,f:m.f});S('macro_presets',p);toast('Saved as preset')}
+function delMeal(i){const m=meals(sel);m.splice(i,1);S('macros_'+sel,m);renderToday()}
+function editMeal(i){openSheet(i)}
+
+/* ---------- add sheet ---------- */
+$('#mt').innerHTML=['Describe','Scan','Barcode','Manual'].map((n,i)=>`<button onclick="setMode(${i})">${n}</button>`).join('');
+function setMode(i){mode=i;$$('#mt button').forEach((b,j)=>b.classList.toggle('on',i===j));[0,1,2,3].forEach(j=>$('#m'+j).hidden=j!==i);if(i===3)renderPresets()}
+function openSheet(i){edit=typeof i==='number'?i:null;$('#sheet').classList.add('on');$('#st').textContent='';
+const m=edit!==null?meals(sel)[edit]:{name:'',cal:'',p:'',c:'',f:''};fill(m,1);setMode(edit!==null?3:0)}
+function closeSheet(){$('#sheet').classList.remove('on')}
+function fill(m,k=1){$('#fn').value=m.name||'';[['fc','cal'],['fp','p'],['fcb','c'],['ff','f']].forEach(([id,f])=>$('#'+id).value=m[f]===''||m[f]==null?'':Math.round(m[f]*k*10)/10)}
+function renderPresets(){const p=L('macro_presets',[]);$('#pre').innerHTML=p.length?p.map((x,i)=>`<span class="chip"><button onclick="addPreset(${i})">${esc(x.name)} · ${fmt(x.cal)}</button></span>`).join(''):'<div class="mu">Star a logged meal to save it here.</div>'}
+function addPreset(i){const x=L('macro_presets',[])[i];push(x);closeSheet()}
+function push(m){const a=meals(sel);a.push({name:m.name,cal:+m.cal||0,p:+m.p||0,c:+m.c||0,f:+m.f||0});S('macros_'+sel,a);renderToday()}
+function saveMeal(){const m={name:$('#fn').value.trim()||'Meal',cal:+$('#fc').value||0,p:+$('#fp').value||0,c:+$('#fcb').value||0,f:+$('#ff').value||0};
+if(edit!==null){const a=meals(sel);a[edit]=m;S('macros_'+sel,a);renderToday()}else push(m);closeSheet()}
+async function groq(messages,asJson=true){if(!key())throw Error('Add your Groq API key in Settings');
+const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key()},body:JSON.stringify({model:'openai/gpt-oss-120b',reasoning_effort:'low',messages,...(asJson?{response_format:{type:'json_object'}}:{})})});
+const j=await r.json();if(!r.ok)throw Error(j.error?.message||'Groq error '+r.status);return j.choices[0].message.content}
+const MEAL_SYS='You are a nutrition expert. Return ONLY JSON: {"name":string,"cal":number,"p":number,"c":number,"f":number} with total kcal and grams of protein, carbs, fat. Estimate realistically.';
+async function aiMeal(){const t=$('#desc').value.trim();if(!t)return;$('#st').textContent='Analyzing…';
+try{fill(JSON.parse(await groq([{role:'system',content:MEAL_SYS},{role:'user',content:t}])));$('#st').textContent='Review and save.'}catch(e){$('#st').textContent=e.message}}
+async function scan(){const f=$('#img').files[0];if(!f)return $('#st').textContent='Choose a photo first';
+try{$('#st').textContent='Reading text…';const o=await Tesseract.recognize(f,'eng');$('#st').textContent='Extracting nutrition…';
+const m=JSON.parse(await groq([{role:'system',content:MEAL_SYS+' The text is OCR from a nutrition label; return values for ONE serving as printed.'},{role:'user',content:o.data.text}]));
+fill(m,+$('#sv1').value||1);$('#st').textContent='Review and save.'}catch(e){$('#st').textContent=e.message}}
+async function barcode(){const b=$('#bc').value.trim();if(!b)return;$('#st').textContent='Looking up…';
+try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(b)}.json`),j=await r.json();if(j.status!==1)throw Error('Product not found');
+const n=j.product.nutriments||{},s=n['energy-kcal_serving']!=null,x=k=>n[k+(s?'_serving':'_100g')]||0;
+fill({name:j.product.product_name||'Scanned item',cal:x('energy-kcal'),p:x('proteins'),c:x('carbohydrates'),f:x('fat')},+$('#sv2').value||1);
+$('#st').textContent=`Values are per ${s?'serving':'100 g'}. Adjust servings or edit below.`}catch(e){$('#st').textContent=e.message}}
+
+/* ---------- WHOOP ---------- */
+const wd=()=>L('whoop_data',{days:[]}).days,wdMap=()=>Object.fromEntries(wd().map(d=>[d.date,d]));
+function connect(){const id=(localStorage.getItem('whoop_client_id')||'').trim();if(!id){tab(3);return toast('Enter your WHOOP Client ID first')}
+const st=crypto.randomUUID().replace(/-/g,'').slice(0,16);sessionStorage.setItem('whoop_state',st);
+location.href='https://api.prod.whoop.com/oauth/oauth2/auth?'+new URLSearchParams({response_type:'code',client_id:id,redirect_uri:location.origin,scope:'offline read:recovery read:sleep read:cycles read:workout',state:st})}
+async function authCall(body){const r=await fetch('/.netlify/functions/whoop-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Auth failed');
+S('whoop_tokens',{access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000});return j}
+async function token(){const t=L('whoop_tokens',null);if(!t)throw Error('Not connected');if(Date.now()>t.exp-6e4){await authCall({refresh_token:t.refresh});return L('whoop_tokens').access}return t.access}
+async function sync(manual){if(!L('whoop_tokens',null))return manual&&toast('Connect WHOOP first');$('#bsync').disabled=true;$('#bsync').textContent='Syncing…';
+try{const go=async()=>fetch('/.netlify/functions/whoop-sync',{headers:{Authorization:'Bearer '+await token()}});let r=await go();
+if(r.status===401){await authCall({refresh_token:L('whoop_tokens').refresh});r=await go()}
+const j=await r.json();if(!r.ok)throw Error(j.error||'Sync failed');S('whoop_data',j);S('whoop_last_sync',Date.now());manual&&toast('WHOOP synced')}
+catch(e){toast(e.message)}$('#bsync').disabled=false;$('#bsync').textContent='Sync now';renderWhoop()}
+function disc(){['whoop_tokens','whoop_data','whoop_last_sync'].forEach(k=>localStorage.removeItem(k));renderWhoop();toast('Disconnected')}
+const rc=r=>r>=67?'#22C55E':r>=34?'#EAB308':'#EF4444';
+function renderWhoop(){const on=!!L('whoop_tokens',null),days=wd(),ls=L('whoop_last_sync',0);
+$('#wstat').textContent=on?'Connected':'Not connected';$('#wsync').textContent=on&&ls?'Last sync '+new Date(ls).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Add your Client ID in Settings';
+$('#bconn').style.display=on?'none':'';$('#bsync').style.display=on?'':'none';
+if(!days.length){$('#wbody').innerHTML='';return}
+const t=days.find(d=>d.recovery!=null)||days[0],c=rc(t.recovery??0),cd=(l,v,u)=>`<div class="card"><div class="mu">${l}</div><div style="font-size:26px;font-weight:800">${v??'–'}<span class="mu" style="font-size:14px"> ${v!=null?u:''}</span></div></div>`;
+$('#wbody').innerHTML=`<div class="card" style="text-align:center">${ring((t.recovery||0)/100,c,160,14,`<div><div class="big" style="color:${c}">${t.recovery??'–'}%</div><div class="mu">Recovery</div></div>`)}<div class="mu" style="margin-top:6px">${t.date}</div></div>
+<div class="g g2">${cd('HRV',t.hrv,'ms')}${cd('Resting HR',t.rhr,'bpm')}${cd('Sleep',t.sleepHours,'h · '+(t.sleepPerf??'–')+'%')}${cd('Day strain',t.strain,'/ 21')}</div>
+<h2>Last 7 days</h2><div class="card"><div class="tr mu"><span></span><span>Rec</span><span>HRV</span><span>Sleep</span><span>Strain</span></div>${days.slice(0,7).map(d=>`<div class="tr"><span class="mu">${d.date.slice(5)}</span><b style="color:${rc(d.recovery??0)}">${d.recovery??'–'}%</b><span>${d.hrv??'–'}</span><span>${d.sleepHours??'–'}h</span><span>${d.strain??'–'}</span></div>`).join('')}</div>`}
+
+/* ---------- coach ---------- */
+function ctx(n=14){const w=wdMap(),o=[];for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dk(d),t=tot(k),x=w[k]||{};
+o.push({date:k,kcal:Math.round(t.cal),protein_g:Math.round(t.p),carbs_g:Math.round(t.c),fat_g:Math.round(t.f),water_oz:L('water_'+k,0),weight:L('weight_'+k,null),recovery_pct:x.recovery,hrv_ms:x.hrv,rhr_bpm:x.rhr,sleep_h:x.sleepHours,sleep_perf_pct:x.sleepPerf,strain:x.strain})}
+return JSON.stringify({targets:goals(),today:dk(new Date()),days:o})}
+async function coach(){const b=$('#bcoach');b.disabled=true;b.textContent='Analyzing…';
+try{const j=JSON.parse(await groq([{role:'system',content:'You are a sports nutrition and recovery coach. Using the JSON data (days with nutrition and WHOOP metrics; missing values mean not logged), return ONLY JSON: {"correlation":{"title":string,"body":string},"strain":{"title":string,"body":string},"action":{"title":string,"body":string}}. correlation = how calories (deficit/surplus vs targets), carbs and water relate to HRV and recovery. strain = whether recent nutrition supports recent strain. action = a concrete macro adjustment for TODAY based on today\'s (or latest) recovery score. Be specific with numbers and dates, concise (max 80 words each), and say so if data is too sparse.'},{role:'user',content:ctx()}]));
+$('#ins').innerHTML=[['🔗',j.correlation],['🏃',j.strain],['🎯',j.action]].map(([e,x])=>x?`<div class="card ins"><h3>${e} ${esc(x.title)}</h3><p>${esc(x.body)}</p></div>`:'').join('')}
+catch(e){$('#ins').innerHTML=`<div class="card mu">${esc(e.message)}</div>`}b.disabled=false;b.textContent='Analyze my data'}
+async function ask(){const q=$('#q').value.trim();if(!q)return;$('#q').value='';chatHist.push({role:'user',content:q});drawChat('…');
+try{const a=await groq([{role:'system',content:'You are a concise nutrition and recovery coach. Answer using this user data (JSON): '+ctx()},...chatHist.slice(-8)],false);chatHist.push({role:'assistant',content:a});drawChat()}catch(e){chatHist.pop();drawChat();toast(e.message)}}
+function drawChat(p){$('#chat').innerHTML=chatHist.map(m=>`<div class="bub ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')+(p?`<div class="bub a">${p}</div>`:'')}
+
+/* ---------- settings ---------- */
+function renderSettings(){$('#gk').value=key();$('#wid').value=localStorage.getItem('whoop_client_id')||'';$('#ru').textContent=location.origin;const g=goals();$('#gc').value=g.cal;$('#gp').value=g.p;$('#gcb').value=g.c;$('#gf').value=g.f;
+const p=L('macro_presets',[]);$('#plist').innerHTML=p.length?p.map((x,i)=>`<div class="meal"><div class="t"><b>${esc(x.name)}</b><span class="mu">${fmt(x.cal)} kcal · P${Math.round(x.p)} C${Math.round(x.c)} F${Math.round(x.f)}</span></div><button class="ic" onclick="delPreset(${i})">🗑</button></div>`).join(''):'<div class="mu">No presets yet. Tap ★ on a logged meal.</div>'}
+function saveSet(){localStorage.setItem('groq_api_key',$('#gk').value.trim());localStorage.setItem('whoop_client_id',$('#wid').value.trim());toast('Saved')}
+function saveGoals(){S('macro_goals',{cal:+$('#gc').value||2200,p:+$('#gp').value||150,c:+$('#gcb').value||220,f:+$('#gf').value||70});renderToday();toast('Targets saved')}
+function delPreset(i){const p=L('macro_presets',[]);p.splice(i,1);S('macro_presets',p);renderSettings()}
+function csv(){const ks=Object.keys(localStorage).filter(k=>k.startsWith('macros_')).map(k=>k.slice(7)).sort(),w=wdMap();
+const rows=[['date','calories','protein_g','carbs_g','fat_g','water_oz','weight','recovery_pct','hrv_ms','rhr_bpm','sleep_h','sleep_perf_pct','strain']];
+ks.forEach(k=>{const t=tot(k),x=w[k]||{};rows.push([k,Math.round(t.cal),Math.round(t.p),Math.round(t.c),Math.round(t.f),L('water_'+k,''),L('weight_'+k,''),x.recovery??'',x.hrv??'',x.rhr??'',x.sleepHours??'',x.sleepPerf??'',x.strain??''])});
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='fuel-export.csv';a.click()}
+
+/* ---------- init ---------- */
+(async function(){
+if(L('theme','light')==='dark')document.body.classList.add('dk');
+tab(0);renderToday();renderWhoop();
+const q=new URLSearchParams(location.search),code=q.get('code'),st=q.get('state');
+if(code||q.get('error')){const ok=st&&st===sessionStorage.getItem('whoop_state');history.replaceState({},'',location.pathname);sessionStorage.removeItem('whoop_state');tab(1);
+if(q.get('error'))toast('WHOOP: '+(q.get('error_description')||q.get('error')));
+else if(!ok)toast('Connection rejected: state mismatch');
+else{try{await authCall({code,redirect_uri:location.origin});await sync(true)}catch(e){toast(e.message)}}return}
+if(L('whoop_tokens',null)&&Date.now()-L('whoop_last_sync',0)>15*6e4)sync(false)})();
+</script>
+</body></html>
