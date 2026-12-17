@@ -7,10 +7,16 @@ export default async (req, context) => {
   let b;
   try { b = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const store = getStore("fuel");
-  if (b.unsubscribe) { await store.delete("state"); return json({ ok: true }); }
   const st = (await store.get("state", { type: "json" })) || {};
+  // Turning notifications off removes only the push subscription, so the widget keeps working.
+  if (b.unsubscribe) delete st.sub;
   if (b.sub) st.sub = b.sub;
-  if (b.snap) st.snap = b.snap;
+  if ("widgetKey" in b) {
+    if (typeof b.widgetKey === "string" && /^[0-9a-f]{24,128}$/.test(b.widgetKey)) st.widgetKey = b.widgetKey;
+    else delete st.widgetKey;
+  }
+  if (b.snap) { st.snap = b.snap; st.snapAt = Date.now(); }
+  if (!st.sub && !st.widgetKey) { await store.delete("state"); return json({ ok: true }); }
   await store.setJSON("state", st);
   return json({ ok: true });
 };
