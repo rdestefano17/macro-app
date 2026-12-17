@@ -34,7 +34,7 @@ export default async () => {
       await webpush.sendNotification(st.sub, JSON.stringify({ title, body, tag: k }));
       st[k === "am" ? "sentAm" : "sentPm"] = td;
     } catch (e) {
-      if (e.statusCode === 404 || e.statusCode === 410) { await store.delete("state"); return; }
+      if (e.statusCode === 404 || e.statusCode === 410) { delete st.sub; await store.setJSON("state", st); return; } // keep widget data
     }
   }
   if (jobs.length) await store.setJSON("state", st);
