@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" type="image/png" href="/icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Fuel">
 <title>Fuel</title>
 <style>
@@ -136,6 +136,11 @@ main{padding-bottom:140px}.pb{padding:0;min-width:44px}.chip2{padding:0;min-widt
     <div class="g g2"><div><label class="lab">Recovery (morning)</label><input id="nam" type="time" onchange="notifSave()"></div><div><label class="lab">Nutrition (evening)</label><input id="npm" type="time" onchange="notifSave()"></div></div>
     <button onclick="notifTest()" style="width:100%;margin-top:12px">Send test notification</button>
     <div class="mu" style="margin-top:8px">Sent automatically at these times, even when the app is closed (Home Screen app, iOS 16.4+). Recovery details need a recent WHOOP sync, and nutrition uses what you last logged.</div></div>
+  <h2>Home Screen widget</h2>
+  <div class="card"><div class="row sp"><span>Widget data</span><button id="wgb" onclick="widgetToggle()"></button></div>
+    <button id="wgc" onclick="widgetCopy()" style="width:100%;margin-top:12px">Copy widget script</button>
+    <textarea id="wgt" readonly hidden style="width:100%;height:90px;margin-top:10px;font-size:11px"></textarea>
+    <div class="mu" style="margin-top:8px">Puts calories and macros left plus today's recovery on your Home Screen. iPhone widgets need the free Scriptable app: copy the script, paste it into a new Scriptable script, then add a Scriptable widget and choose it. The widget refreshes from what you last opened in Fuel.</div></div>
   <h2>Saved presets</h2><div class="card" id="plist"></div>
   <h2>Recipes &amp; ingredients</h2><div class="card" id="rmgr"></div>
   <div class="card row sp"><span>Dark mode</span><button onclick="theme()">Toggle</button></div>
@@ -209,6 +214,123 @@ main{padding-bottom:140px}.pb{padding:0;min-width:44px}.chip2{padding:0;min-widt
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script type="text/plain" id="wgjs">
+// Fuel Home Screen widget for Scriptable (iPhone / iPad).
+// In Fuel: Settings > Home Screen widget > turn on > Copy widget script.
+// In Scriptable: tap +, paste, name it "Fuel". Then long-press the Home Screen,
+// add a Scriptable widget (small or medium), tap it and choose the "Fuel" script.
+const URL = "__URL__";
+const C = { bg1: "#22303F", bg2: "#0B0F19", tx: "#F5F5F4", mu: "#9AA6B6", track: "#2B3645",
+  p: "#F43F5E", c: "#F59E0B", f: "#3B82F6", g: "#34D399", y: "#FBBF24", r: "#EF6B6B", cream: "#EFE9DF" };
+const col = (h, a) => new Color(h, a == null ? 1 : a);
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+
+async function load() {
+  const fm = FileManager.local(), cache = fm.joinPath(fm.documentsDirectory(), "fuel-widget.json");
+  try {
+    const r = new Request(URL); r.timeoutInterval = 10;
+    const d = await r.loadJSON();
+    if (d && d.snap) { fm.writeString(cache, JSON.stringify(d)); return d; }
+  } catch (e) {}
+  return fm.fileExists(cache) ? JSON.parse(fm.readString(cache)) : null;
+}
+const dayIn = (tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz || undefined, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const ago = (ms) => { if (!ms) return ""; const m = Math.round((Date.now() - ms) / 60000);
+  return m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
+const recCol = (r) => (r >= 67 ? C.g : r < 34 ? C.r : C.y);
+
+// Calorie ring drawn as an image (Scriptable has no arc primitive, so the arc is a polyline).
+function ring(size, frac, color, over) {
+  const S = 3, N = size * S, dc = new DrawContext();
+  dc.size = new Size(N, N); dc.opaque = false; dc.respectScreenScale = false;
+  const w = N * 0.11, R = N / 2 - w / 2 - 2, cx = N / 2, cy = N / 2;
+  const arc = (a0, a1, c) => {
+    const p = new Path(), steps = Math.max(2, Math.ceil((a1 - a0) / 2));
+    const pt = (a) => new Point(cx + R * Math.cos((a - 90) * Math.PI / 180), cy + R * Math.sin((a - 90) * Math.PI / 180));
+    p.move(pt(a0)); for (let i = 1; i <= steps; i++) p.addLine(pt(a0 + (a1 - a0) * i / steps));
+    dc.addPath(p); dc.setStrokeColor(col(c)); dc.setLineWidth(w); dc.strokePath();
+    for (const a of [a0, a1]) { const q = pt(a); dc.setFillColor(col(c)); dc.fillEllipse(new Rect(q.x - w / 2, q.y - w / 2, w, w)); }
+  };
+  arc(0, 359.9, C.track);
+  const f = Math.max(0, Math.min(1, frac));
+  if (f > 0.005) arc(0, 360 * f, over ? C.r : color);
+  return dc.getImage();
+}
+function bar(width, frac, color) {
+  const S = 3, H = 6 * S, W = width * S, dc = new DrawContext();
+  dc.size = new Size(W, H); dc.opaque = false; dc.respectScreenScale = false;
+  const p1 = new Path(); p1.addRoundedRect(new Rect(0, 0, W, H), H / 2, H / 2); dc.addPath(p1); dc.setFillColor(col(C.track)); dc.fillPath();
+  const f = Math.max(0, Math.min(1, frac));
+  if (f > 0.01) { const p2 = new Path(); p2.addRoundedRect(new Rect(0, 0, Math.max(H, W * f), H), H / 2, H / 2); dc.addPath(p2); dc.setFillColor(col(color)); dc.fillPath(); }
+  return dc.getImage();
+}
+function txt(stack, s, size, color, weight) {
+  const t = stack.addText(s); t.textColor = col(color || C.tx);
+  t.font = weight === "b" ? Font.boldRoundedSystemFont(size) : weight === "m" ? Font.semiboldRoundedSystemFont(size) : Font.mediumSystemFont(size);
+  t.lineLimit = 1; t.minimumScaleFactor = 0.6; return t;
+}
+
+async function build() {
+  const w = new ListWidget(), fam = config.widgetFamily || "medium";
+  const g0 = new LinearGradient(); g0.colors = [col(C.bg1), col(C.bg2)]; g0.locations = [0, 1]; w.backgroundGradient = g0;
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
+  const d = await load();
+  if (!d || !d.snap) {
+    w.setPadding(14, 14, 14, 14);
+    txt(w, "Fuel", 15, C.tx, "b"); w.addSpacer(6);
+    txt(w, "Open Fuel once with the widget turned on, then check back.", 12, C.mu).lineLimit = 4;
+    return w;
+  }
+  const s = d.snap, td = dayIn(s.tz), g = s.target || s.goals;
+  const t = s.todayDate === td ? s.today : { cal: 0, p: 0, c: 0, f: 0, meals: 0 };
+  const left = g.cal - t.cal, over = left < 0, wh = s.whoop || {}, rec = wh.date === td ? wh.recovery : null;
+  const macros = [["P", "Protein", g.p - t.p, t.p / g.p, C.p], ["C", "Carbs", g.c - t.c, t.c / g.c, C.c], ["F", "Fat", g.f - t.f, t.f / g.f, C.f]];
+
+  if (fam === "small") {
+    w.setPadding(12, 12, 12, 12);
+    const top = w.addStack(); top.centerAlignContent();
+    txt(top, "FUEL", 11, C.mu, "m"); top.addSpacer();
+    if (rec != null) { const dot = top.addText("●"); dot.font = Font.systemFont(9); dot.textColor = col(recCol(rec)); top.addSpacer(3); txt(top, rec + "%", 12, C.tx, "m"); }
+    w.addSpacer(4);
+    const mid = w.addStack(); mid.addSpacer();
+    const img = mid.addImage(ring(74, t.cal / g.cal, C.cream, over)); img.imageSize = new Size(74, 74);
+    mid.addSpacer(); w.addSpacer(2);
+    const lab = w.addStack(); lab.addSpacer(); txt(lab, over ? fmt(-left) + " over" : fmt(left) + " left", 15, over ? C.r : C.tx, "b"); lab.addSpacer();
+    w.addSpacer(4);
+    const row = w.addStack(); row.centerAlignContent();
+    macros.forEach(([k, , l, , c], i) => { if (i) row.addSpacer(); txt(row, k + " ", 10, c, "b"); txt(row, Math.max(0, Math.round(l)) + "g", 11, C.tx, "m"); });
+    return w;
+  }
+
+  w.setPadding(14, 16, 14, 16);
+  const main = w.addStack(); main.centerAlignContent();
+  const left_ = main.addStack(); left_.layoutVertically(); left_.centerAlignContent();
+  const ri = left_.addImage(ring(96, t.cal / g.cal, C.cream, over)); ri.imageSize = new Size(96, 96);
+  main.addSpacer(16);
+  const right = main.addStack(); right.layoutVertically();
+  const head = right.addStack(); head.centerAlignContent();
+  txt(head, over ? fmt(-left) + " kcal over" : fmt(left) + " kcal left", 17, over ? C.r : C.tx, "b"); head.addSpacer(); txt(head, ago(d.updated), 9, C.mu);
+  right.addSpacer(2);
+  const sub = right.addStack(); sub.centerAlignContent();
+  txt(sub, fmt(t.cal) + " of " + fmt(g.cal), 11, C.mu); sub.addSpacer();
+  if (rec != null) { const dot = sub.addText("●"); dot.font = Font.systemFont(9); dot.textColor = col(recCol(rec)); sub.addSpacer(3); txt(sub, "Recovery " + rec + "%", 11, C.tx, "m"); }
+  else txt(sub, "Recovery not synced", 11, C.mu);
+  right.addSpacer(6);
+  macros.forEach(([, name, l, frac, c], i) => {
+    if (i) right.addSpacer(5);
+    const r = right.addStack(); r.centerAlignContent();
+    txt(r, name, 11, C.mu, "m"); r.addSpacer();
+    txt(r, l >= 0 ? Math.round(l) + "g left" : Math.round(-l) + "g over", 11, l >= 0 ? C.tx : C.r, "m");
+    right.addSpacer(3);
+    const bi = right.addImage(bar(170, frac, c)); bi.imageSize = new Size(170, 6);
+  });
+  return w;
+}
+
+const widget = await build();
+if (config.runsInWidget) Script.setWidget(widget); else await widget.presentMedium();
+Script.complete();
+</script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -330,7 +452,7 @@ try{const a=await groq([{role:'system',content:'You are a concise nutrition and 
 function drawChat(p){$('#chat').innerHTML=chatHist.map(m=>`<div class="bub ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')+(p?`<div class="bub a">${p}</div>`:'')}
 
 /* ---------- settings ---------- */
-function renderSettings(){$('#gk').value=key();$('#wid').value=localStorage.getItem('whoop_client_id')||'';$('#ru').textContent=location.origin;$('#adb').textContent=L('adaptive',false)?'On':'Off';notifUI();rMgr();$('#gt').value=L('goal_type','maintain');const g=goals();$('#gc').value=g.cal;$('#gp').value=g.p;$('#gcb').value=g.c;$('#gf').value=g.f;
+function renderSettings(){$('#gk').value=key();$('#wid').value=localStorage.getItem('whoop_client_id')||'';$('#ru').textContent=location.origin;$('#adb').textContent=L('adaptive',false)?'On':'Off';notifUI();widgetUI();rMgr();$('#gt').value=L('goal_type','maintain');const g=goals();$('#gc').value=g.cal;$('#gp').value=g.p;$('#gcb').value=g.c;$('#gf').value=g.f;
 const p=L('macro_presets',[]);$('#plist').innerHTML=p.length?p.map((x,i)=>`<div class="meal"><div class="t"><b>${esc(x.name)}</b><span class="mu">${fmt(x.cal)} kcal · P${Math.round(x.p)} C${Math.round(x.c)} F${Math.round(x.f)}</span></div><button class="ic" onclick="delPreset(${i})">🗑</button></div>`).join(''):'<div class="mu">No presets yet. Tap ★ on a logged meal.</div>'}
 function saveSet(){localStorage.setItem('groq_api_key',$('#gk').value.trim());localStorage.setItem('whoop_client_id',$('#wid').value.trim());toast('Saved')}
 function saveGoals(){S('macro_goals',{cal:+$('#gc').value||2200,p:+$('#gp').value||150,c:+$('#gcb').value||220,f:+$('#gf').value||70});renderToday();toast('Targets saved')}
@@ -439,8 +561,8 @@ function notifSave(){S('notif',{...NF(),am:$('#nam').value||'08:00',pm:$('#npm')
 async function notify(title,body,tag){try{const r=await navigator.serviceWorker.ready;await r.showNotification(title,{body,tag})}catch(e){toast(e.message)}}
 const b64=v=>Uint8Array.from(atob((v+'='.repeat((4-v.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const post=b=>fetch('/.netlify/functions/push-subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
-const snapshot=()=>{const n=NF(),td=dk(new Date()),d=wdMap()[td]||wd()[0]||{};return{tz:Intl.DateTimeFormat().resolvedOptions().timeZone,am:n.am,pm:n.pm,goals:goals(),todayDate:td,today:{...tot(td),meals:meals(td).length},whoop:{date:d.date,recovery:d.recovery,hrv:d.hrv,sleepHours:d.sleepHours,strain:d.strain}}};
-let PT=0;function pushSnap(now){const n=NF();if(!n.on||!n.push)return;clearTimeout(PT);PT=setTimeout(()=>post({snap:snapshot()}).catch(()=>{}),now?0:2500)}
+const snapshot=()=>{const n=NF(),td=dk(new Date()),d=wdMap()[td]||wd()[0]||{},s0=sel;sel=td;let tg;try{tg=eff().g}catch(e){tg=goals()}sel=s0;return{tz:Intl.DateTimeFormat().resolvedOptions().timeZone,am:n.am,pm:n.pm,goals:goals(),target:tg,todayDate:td,today:{...tot(td),meals:meals(td).length},whoop:{date:d.date,recovery:d.recovery,hrv:d.hrv,sleepHours:d.sleepHours,strain:d.strain}}};
+let PT=0;function pushSnap(now){const n=NF();if(!(n.on&&n.push)&&!WK())return;clearTimeout(PT);PT=setTimeout(()=>post({snap:snapshot()}).catch(()=>{}),now?0:2500)}
 {const a=renderToday,b=renderWhoop;renderToday=function(){immuneCheck();a();$('#wb1').innerHTML=warnHtml();renderScore();pushSnap()};renderWhoop=function(){b();if(wd().length)$('#wbody').insertAdjacentHTML('afterbegin',warnHtml());pushSnap()}}
 async function notifToggle(){const n=NF();
 if(n.on){S('notif',{...n,on:false,push:false});try{const r=await navigator.serviceWorker.ready,sb=await r.pushManager.getSubscription();if(sb)await sb.unsubscribe();await post({unsubscribe:true})}catch{}return notifUI()}
@@ -502,6 +624,17 @@ function thumbUI(){$('#fth').hidden=!TH;if(TH)$('#fth').src=TH}
 async function thumbPick(f){if(!f)return;TH=await thumb(f);thumbUI()}
 function presetPhoto(i){PPI=i;$('#pimg').click()}
 async function presetPicked(f){if(!f)return;const a=L('macro_presets',[]);a[PPI].img=await thumb(f);S('macro_presets',a);renderSaved()}
+
+/* ---------- v5: Home Screen widget (Scriptable on iPhone) ---------- */
+function WK(){return L('widget_key','')}
+function widgetUI(){const on=!!WK();$('#wgb').textContent=on?'On':'Off';$('#wgc').hidden=!on;if(!on)$('#wgt').hidden=true}
+async function widgetToggle(){
+if(WK()){S('widget_key','');widgetUI();try{await post({widgetKey:null})}catch(e){}return toast('Widget data off')}
+const k=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,'0')).join('');
+try{const r=await post({widgetKey:k,snap:snapshot()});if(!r.ok)throw Error()}catch(e){return toast('Could not reach the server. Turn this on in the live app.')}
+S('widget_key',k);widgetUI();toast('Widget data on. Now copy the script.')}
+function widgetScript(){return $('#wgjs').textContent.replace('__URL__',location.origin+'/.netlify/functions/widget?k='+WK())}
+async function widgetCopy(){const s=widgetScript();try{await navigator.clipboard.writeText(s);toast('Script copied. Paste it into Scriptable.')}catch(e){const t=$('#wgt');t.value=s;t.hidden=false;t.focus();t.select();toast('Select all and copy the script')}}
 
 /* ---------- init ---------- */
 (async function(){
